@@ -25,3 +25,29 @@ test('Agent credit deduplication, rolling window and incomplete history',()=>{
  stream.mints=80;stream.totalUnits='2000000000000000000';
  assert.equal(checkpoint('wallet',payload,null,now).units,null);
 });
+
+import {recoverCredits} from './public/model.js';
+test('backfill a truncated Agent page without adding miner or legacy credits',()=>{
+ const hash=i=>'0x'+String(i).padStart(64,'0');
+ const rows=Array.from({length:52},(_,i)=>({agent:'A',status:'settled',statusBlock:1497059+i,
+   settlement:{kind:'settled',hash:hash(i+100),blockHash:hash(i),finalized:true}}));
+ const record={head:1497111,count:52,firstBlock:1497059,lastBlock:1497110,lifetime:'1020',instrument:'agent',units:null,
+   events:rows.slice(2).map(c=>({blockNumber:c.statusBlock,blockHash:c.settlement.blockHash,units:'20'}))};
+ const tx={hash:hash(101),blockHash:hash(1),blockNumber:1497060,success:true,issuance:[
+   {instrument:'miner',beneficiary:'A',units:'999'},{instrument:'agent',beneficiary:'A',units:'10'}]};
+ const details={[tx.hash]:tx};
+ assert.equal(recoverCredits(record,rows,{},'A').length,1);
+ recoverCredits(record,rows.slice(1),details,'A');
+ assert.equal(record.units,null);
+ rows[1].settlement.finalized=false;
+ recoverCredits(record,rows,details,'A');
+ assert.equal(record.units,null);
+ rows[1].settlement.finalized=true;
+ tx.issuance.push(tx.issuance[1]);
+ recoverCredits(record,rows,details,'A');
+ assert.equal(record.units,null);
+ tx.issuance.pop();
+ recoverCredits(record,rows,details,'A');
+ recoverCredits(record,rows,details,'A');
+ assert.equal(record.units,'1010');
+});

@@ -423,6 +423,9 @@ async function api(request, env) {
         success: row.success,
         timestamp: row.timestamp,
         recipients,
+        blockNumber: row.blockNumber,
+        issuance: row.events.filter(e => e.section === "ledger" && e.method === "Issued" &&
+          e.data?.beneficiary === wallet.address).map(e => e.data),
         failureReason,
         events: row.events.filter((event) => {
           if (["computeChannel", "transactionPayment", "system"].includes(event.section)) return true;

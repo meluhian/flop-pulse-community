@@ -100,6 +100,7 @@ function voucherPanel(data) {
     <dl>${cell('New-method vouchers', units(raw(record?.data?.units), 8))}
       ${cell('Last 24 hours', units(stale && recent === 0n ? null : recent, 8))}</dl>
     <p>Last verified ${esc(verified)}</p>
+    ${record?.data?.units == null ? '<p>New-method total pending full credit history.</p>' : ''}
   </section>`;
 }
 

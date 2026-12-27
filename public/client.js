@@ -1,4 +1,4 @@
-import { checkpoint, activity, channel, istStart, raw, stats, transaction, voucherTotal, wallets } from './model.js';
+import { recoverCredits, checkpoint, activity, channel, istStart, raw, stats, transaction, voucherTotal, wallets } from './model.js';
 
 const address = globalThis.pulseAddress;
 const KEY = 'community:data:' + address;
@@ -199,6 +199,14 @@ export function createMonitor({ fetcher = fetch, storage = localStorage, now = D
     const add = (name, row) => {
       if (row?.finalized && row.hash && !rows.has(row.hash)) rows.set(row.hash, { name, row });
     };
+    const backfill = new Set();
+    for (const name of wallets) {
+      const p = state.parts[name];
+      for (const row of recoverCredits(p.credit?.data, p.channels?.data, state.details, address)) {
+        backfill.add(row.hash);
+        add(name,row);
+      }
+    }
     const byWallet = wallets.map(name => {
       const parts = state.parts[name];
       const tx = parts.transactions?.data ?? [];
@@ -223,7 +231,7 @@ export function createMonitor({ fetcher = fetch, storage = localStorage, now = D
     }
     const missing = [...rows.values()].filter(({ row }) => {
       const saved = state.details[row.hash];
-      return !saved || saved.blockHash !== row.blockHash || saved.success !== (row.status === 'success');
+      return !saved || (backfill.has(row.hash) && !saved.issuance) || saved.blockHash !== row.blockHash || saved.success !== (row.status === 'success');
     });
     const ready = missing.filter(({ row }) => !(failures.get('detail/' + row.hash)?.until > now())).slice(0, DETAIL_BATCH);
     let cursor = 0;
@@ -240,6 +248,10 @@ export function createMonitor({ fetcher = fetch, storage = localStorage, now = D
         } catch (error) { mark(key, error); }
       }
     }));
+    for (const name of wallets) {
+      const p = state.parts[name];
+      recoverCredits(p.credit?.data, p.channels?.data, state.details, address);
+    }
     const preferred = new Set(rows.keys());
     for (const key of Object.keys(state.details)) {
       if (!preferred.has(key)) delete state.details[key];
@@ -312,7 +324,7 @@ export function createMonitor({ fetcher = fetch, storage = localStorage, now = D
     ];
     if (active.size) update();
     // Details never hold the next foreground refresh hostage.
-    const histories = ['channels','transactions'].map(id => active.get(wallets[0] + '/' + id)).filter(Boolean);
+    const histories = ['channels','transactions','vouchers'].map(id => active.get(wallets[0] + '/' + id)).filter(Boolean);
     const detail = histories.length ? Promise.all(histories).then(scheduleDetails) : null;
     return Promise.all([...tasks, detail]);
   }

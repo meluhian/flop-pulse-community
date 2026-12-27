@@ -1,4 +1,4 @@
-const VERSION = "community-2";
+const VERSION = "community-3";
 const CACHE = 'community-shell-' + VERSION;
 const SHELL = ['./', './index.html', './styles.css', './start.js', './app.js', './model.js', './client.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/touch.png', './icons/maskable.png'];

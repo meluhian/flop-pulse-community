@@ -414,7 +414,7 @@ export function checkpoint(name, payload, previous, now) {
     String(BigInt(previous.units) + added) : null;
   const covered = Boolean(complete || (continuous && previous.covered && !previous.overflow) ||
     (fullPage && payload.recent.at(-1).timestamp <= now - DAY));
-  return {head, count:stream.mints, instrument:agentInstrument, lifetime:String(lifetime), units, covered,
+  return {head, firstBlock:stream.firstBlock, lastBlock:stream.lastBlock, count:stream.mints, instrument:agentInstrument, lifetime:String(lifetime), units, covered,
     events: rows.slice(0, 200),
     overflow: rows.filter(row => row.timestamp >= now - DAY).length > 200 };
 }
@@ -422,4 +422,49 @@ export function checkpoint(name, payload, previous, now) {
 export function rollingCredits(record, now) {
   if (!record?.covered || record.overflow) return null;
   return total(record.events.filter(row => rolling24h(row.timestamp, now)).map(row => raw(row.units)));
+}
+
+// Recover older Agent credits only from a complete, finalized settlement list.
+// Matching by block is safe only for unambiguous one-settlement blocks.
+export function recoverCredits(record, channels, details, address) {
+  const pending = [];
+  if (!record || record.units != null || !address || !channels) return pending;
+  const rows = channels.filter(c => c.status === 'settled' && c.statusBlock <= record.head);
+  if (!rows.length || rows.length !== record.count ||
+      Math.min(...rows.map(c => c.statusBlock)) !== record.firstBlock ||
+      Math.max(...rows.map(c => c.statusBlock)) !== record.lastBlock) return pending;
+  const credits = new Map(record.events.map(e => [e.blockHash,e]));
+  if (credits.size !== record.events.length) return pending;
+  const hashes = new Set(), blocks = new Set();
+  let sum = 0n;
+  for (const c of rows) {
+    const s = c.settlement;
+    if (c.agent !== address || !Number.isSafeInteger(c.statusBlock) ||
+        !s?.finalized || s.finalityConflict || s.kind !== 'settled' ||
+        !validHash(s.hash) || !validHash(s.blockHash) ||
+        hashes.has(s.hash) || blocks.has(s.blockHash)) return [];
+    hashes.add(s.hash);
+    blocks.add(s.blockHash);
+    if (c.statusBlock < 1497060) continue;
+    const known = credits.get(s.blockHash);
+    if (known) {
+      if (known.blockNumber !== c.statusBlock || raw(known.units) == null) return [];
+      sum += raw(known.units);
+      credits.delete(s.blockHash);
+      continue;
+    }
+    const tx = details[s.hash];
+    if (!tx?.issuance) {
+      pending.push({...s,status:'success'});
+      continue;
+    }
+    if (!tx.success || tx.hash !== s.hash || tx.blockHash !== s.blockHash ||
+        tx.blockNumber !== c.statusBlock || !Array.isArray(tx.issuance)) return [];
+    const matches = tx.issuance.filter(e => e.instrument === record.instrument && e.beneficiary === address);
+    if (matches.length !== 1 || raw(matches[0].units) == null) return [];
+    sum += raw(matches[0].units);
+  }
+  if (!pending.length && !credits.size && sum <= BigInt(record.lifetime) &&
+      (record.firstBlock < 1497060 || sum === BigInt(record.lifetime))) record.units = String(sum);
+  return pending;
 }
