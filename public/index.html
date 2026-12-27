@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101114">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pulse Community">
+  <meta name="description" content="Read-only FLOP Testnet monitoring for My Wallet.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/touch.png">
+  <link rel="icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>FLOP Pulse Community</title>
+</head>
+<body>
+  <header class="header">
+    <div class="shell header-inner">
+      <div class="brand">
+        <img src="./icons/icon-192.png" width="42" height="42" alt="">
+        <div><h1>FLOP Pulse</h1><p><span class="network-dot"></span> FLOP TESTNET</p></div>
+      </div>
+      <button id="refresh" class="refresh" type="button" aria-label="Refresh My Wallet"></button>
+    </div>
+  </header>
+  <main class="shell main">
+    <button id="change" hidden></button>
+    <form id="pick" autocomplete="off">
+      <span class="eyebrow">COMMUNITY EDITION</span>
+      <h2>Track your wallet</h2>
+      <label for="address">Public FLOP Testnet address</label>
+      <input id="address" placeholder="Paste address starting with 5" autocapitalize="off" spellcheck="false" required>
+      <p>Read-only. Never enter a seed phrase or private key. Your address is saved on this device and shared with the dashboard server and public data providers.</p>
+      <button type="submit">Open dashboard</button>
+      <button type="button" id="forget">Forget wallet</button>
+      <output role="status"></output>
+    </form>
+    <div id="sync" class="sync" role="status" aria-live="polite"></div>
+    <section id="dashboard" aria-label="Dashboard"></section>
+    <section id="activity" aria-label="Activity" hidden>
+      <div class="section-heading"><h2>Activity</h2><span class="eyebrow">IST</span></div>
+      <div id="channels"></div>
+      <div class="section-heading transactions-heading"><h2>Transactions</h2><span id="tx-count" class="eyebrow"></span></div>
+      <div id="status-filter" class="status-filter" role="group" aria-label="Transaction status"></div>
+      <div id="tx-list"></div>
+    </section>
+  </main>
+  <nav class="navigation" aria-label="Main">
+    <div class="nav-inner">
+      <a href="#dashboard" data-page="dashboard" aria-current="page"><span></span>Dashboard</a>
+      <a href="#activity" data-page="activity"><span></span>Activity</a>
+    </div>
+  </nav>
+  <noscript><div class="shell">Enable JavaScript to load FLOP Testnet data.</div></noscript>
+  <script type="module" src="./start.js"></script>
+</body>
+</html>
