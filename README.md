@@ -1,6 +1,6 @@
 # FLOP Pulse Community
 
-**[Open the live dashboard](https://flop-pulse-community.moistosprey64.chatgpt.site/)** · Paste a public FLOP Testnet address to begin. No wallet connection required.
+**[Open the live dashboard](https://flop-pulse-community.imayankkr.workers.dev/)** · Paste a public FLOP Testnet address to begin. No wallet connection required.
 
 A read-only FLOP Testnet dashboard for balances, locked escrow, Agent vouchers, compute channels, settlements, faucet eligibility and the network fee multiplier. Paste a public SS58 address (prefix 42). Use Change wallet to replace or forget it. No signing, private keys, connected accounts or default address.
 
