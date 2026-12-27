@@ -400,7 +400,14 @@ export function checkpoint(name, payload, previous, now) {
       Number.isSafeInteger(row.timestamp) && row.timestamp > 0 && Number.isSafeInteger(row.blockNumber) &&
       row.blockNumber <= head && (!i || row.blockNumber <= list[i-1].blockNumber)) &&
     new Set(payload.recent.map(row => row.blockHash + '/' + row.eventIndex)).size === 50;
-  const complete = (rows.length === stream.mints && sum === lifetime) ||
+  // Reconcile a short page containing both legacy and new credits.
+  const all = payload.recent.filter(row => row.source === 'Agent' && row.instrument === agentInstrument);
+  const reconciled = all.length === stream.mints &&
+    all.every(row => validHash(row.blockHash) && Number.isSafeInteger(row.eventIndex) && row.eventIndex >= 0 &&
+      Number.isSafeInteger(row.blockNumber) && row.blockNumber > 0 && row.blockNumber <= head) &&
+    new Set(all.map(row => row.blockHash + '/' + row.eventIndex)).size === all.length &&
+    total(all.map(row => raw(row.units))) === lifetime;
+  const complete = reconciled || (rows.length === stream.mints && sum === lifetime) ||
     (fullPage && payload.recent.at(-1).blockNumber < 1497060) ||
     (Number.isSafeInteger(stream.lastBlock) && stream.lastBlock < 1497060);
   const units = complete ? String(sum) : continuous && previous.units != null ?
