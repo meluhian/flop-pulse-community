@@ -222,3 +222,5 @@ summary { min-height: 46px; font-size: 13px; }
 #pick button {width:100%;padding:13px;border-radius:11px;border:none;background:var(--blue);color:#101114;font-weight:700;margin-top:20px}
 #pick output {display:block;color:var(--amber);margin-top:10px}
 #change,#pick #forget {background:none;border:none;color:var(--blue);padding:10px 0;font-size:14px}
+.status-filter { flex-wrap: wrap; }
+#more-tx { display:block; margin:12px auto; padding:10px 22px; background:var(--panel); color:var(--blue); border:1px solid var(--line); border-radius:22px; }

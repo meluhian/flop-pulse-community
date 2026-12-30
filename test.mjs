@@ -51,3 +51,16 @@ test('backfill a truncated Agent page without adding miner or legacy credits',()
  recoverCredits(record,rows,details,'A');
  assert.equal(record.units,'1010');
 });
+
+import {activity} from './public/model.js';
+test('a finalized channel settlement survives an unavailable or generic transaction index',()=>{
+ const hash='0x'+'1'.repeat(64),blockHash='0x'+'2'.repeat(64);
+ const settlement={hash,blockHash,kind:'settled',timestamp:2000,finalized:true};
+ const c={id:'0x'+'3'.repeat(64),openedAt:1000,openedBlock:1,status:'settled',settlement};
+ for(const tx of [undefined,[{hash,blockHash,kind:'other',status:'success',finalized:true,timestamp:2000}]]){
+  const rows=activity(tx,[c]);
+  assert.equal(rows.length,2);
+  assert.equal(rows[0].kind,'settlement');
+  assert.equal(rows[1].channelOnly,true);
+ }
+});

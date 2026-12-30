@@ -33,6 +33,7 @@ const REFRESH_MS = 600_000; // 10 minutes
 let page = location.hash === '#activity' ? 'activity' : 'dashboard';
 const walletName = 'wallet';
 let statusFilter = 'all';
+let activityLimit = 20;
 let online = navigator.onLine;
 let viewTimer;
 let feeMultiplier;
@@ -196,7 +197,7 @@ function channelCard(c) {
 
 function transactionRow(t, data) {
   const stored = state.details[t.hash];
-  const detail = stored?.blockHash === t.blockHash && stored.success === (t.status === 'success') ? stored : null;
+  const detail = stored && stored.blockHash === t.blockHash && stored.success === (t.status === 'success') ? stored : null;
   const cost = fee(t, detail);
   const amount = t.channelOnly ? raw(t.escrow) : t.faucetAmount ?? movement(t, detail, data.parts.channels?.data ?? []);
   const reason = t.finalized && t.status === 'failed' ? errorReason(detail) : null;
@@ -218,14 +219,19 @@ function activityPage(data) {
   const history = [...(data.parts.channels?.data ?? [])].sort((a,b) => b.openedAt - a.openedAt).slice(0, 10);
   renderInto($('channels'), `<div class="channel-panel">${detailsBlock('recent-channels', 'Recent compute channels',
     history.length ? history.map(channelCard).join('') : '<p class="detail-note">Channel history unavailable or empty.</p>')}</div>`);
-  renderInto($('status-filter'), [['all', 'All'], ['success', 'Successful'], ['failed', 'Failed']]
+  renderInto($('status-filter'), [['all', 'All'], ['settlement', 'Settlements'], ['success', 'Successful'], ['failed', 'Failed']]
     .map(([v, label]) => filterButton(v, label, statusFilter)).join(''));
-  const recent = data.list.slice(0, 20).filter(row =>
-    statusFilter === 'all' || (row.finalized && row.status === statusFilter));
-  $('tx-count').textContent = recent.length ? `${recent.length} SHOWN` : '';
-  const empty = !data.parts.transactions ? 'Transaction history is temporarily unavailable.' : 'No transactions match this filter.';
-  renderInto($('tx-list'), recent.length ? recent.map(t => transactionRow(t, data)).join('')
-    : `<p class="empty">${empty}</p>`);
+  const matching = data.list.filter(row => statusFilter === 'all' ||
+    (statusFilter === 'settlement' ? row.kind === 'settlement' && row.status === 'success' && row.finalized
+      : row.finalized && row.status === statusFilter));
+  const recent = matching.slice(0, activityLimit);
+  $('tx-count').textContent = recent.length ? `${recent.length} OF ${matching.length}` : '';
+  const partial = monitor.sourceStale(walletName, 'transactions') || monitor.sourceStale(walletName, 'channels');
+  const note = partial ? '<p class="detail-note">Activity may be incomplete. Showing available records.</p>' : '';
+  const more = matching.length > recent.length ? '<button type="button" id="more-tx">Show more</button>' : '';
+  const empty = partial ? 'No matching records available yet.' : 'No transactions match this filter.';
+  renderInto($('tx-list'), note + (recent.length ? recent.map(t => transactionRow(t, data)).join('') + more
+    : `<p class="empty">${empty}</p>`));
 }
 
 function render() {
@@ -260,7 +266,10 @@ $('refresh').addEventListener('click', () => {
 });
 $('status-filter').addEventListener('click', event => {
   const value = event.target.closest('button')?.dataset.filter;
-  if (value) { statusFilter = value; render(); }
+  if (value) { statusFilter = value; activityLimit = 20; render(); }
+});
+$('tx-list').addEventListener('click', event => {
+  if (event.target.id === 'more-tx') { activityLimit += 20; render(); }
 });
 window.addEventListener('hashchange', () => {
   page = location.hash === '#activity' ? 'activity' : 'dashboard';

@@ -118,7 +118,11 @@ export function activity(tx, channels) {
       kind: 'settlement', label: 'Inference settlement', status: 'success', finalized: c.settlement.finalized, finalityConflict: c.settlement.finalityConflict }));
   const map = new Map(settled.map(row => [row.hash, row]));
   for (const row of tx ?? []) {
-    if (row.finalized || !map.get(row.hash)?.finalized) map.set(row.hash, row);
+    const receipt = map.get(row.hash);
+    // A wrapper call can hide the settlement method in the account index.
+    if (receipt?.kind === 'settlement' && receipt.finalized && row.status === 'success' &&
+        row.blockHash === receipt.blockHash) map.set(row.hash, {...row, ...receipt});
+    else if (row.finalized || !receipt?.finalized) map.set(row.hash, row);
   }
   // A finalized opening is independent of the signing account's transaction index.
   for (const c of channels ?? []) {
