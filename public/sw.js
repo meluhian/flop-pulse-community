@@ -1,4 +1,4 @@
-const VERSION = "community-4";
+const VERSION = "community-5";
 const CACHE = 'community-shell-' + VERSION;
 const SHELL = ['./', './index.html', './styles.css', './start.js', './app.js', './model.js', './client.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/touch.png', './icons/maskable.png'];
@@ -25,4 +25,8 @@ self.addEventListener('fetch', event => {
     }
     return await cache.match(event.request, { ignoreSearch: true }) ?? fetch(event.request);
   })());
+});
+
+self.addEventListener('message', event => {
+  if (event.data === 'pulse-ready') event.ports[0]?.postMessage(VERSION);
 });

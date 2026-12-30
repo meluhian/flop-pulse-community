@@ -1,3 +1,18 @@
+if ('serviceWorker' in navigator) {
+  const workers = navigator.serviceWorker;
+  let controlled = Boolean(workers.controller);
+  workers.addEventListener('controllerchange', () => {
+    if (controlled) location.reload();
+    controlled = Boolean(workers.controller);
+  });
+  const registration = workers.register('./sw.js', { updateViaCache: 'none' }).catch(() => null);
+  document.querySelector('#refresh').addEventListener('click', () => {
+    registration.then(reg => reg?.update()).catch(() => {});
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && navigator.onLine) registration.then(reg => reg?.update()).catch(() => {});
+  });
+}
 const key = 'community:address';
 const current = localStorage.getItem(key);
 const form = document.querySelector('#pick');

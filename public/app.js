@@ -292,18 +292,7 @@ window.addEventListener('offline', () => { online = false; render(); });
 document.addEventListener('visibilitychange', () => { schedule(); activeRefresh(); });
 window.addEventListener('pageshow', event => { if (event.persisted) activeRefresh(); });
 setInterval(activeRefresh, 5_000); // Each source enforces its own due time.
-if ('serviceWorker' in navigator) {
-  const workers = navigator.serviceWorker;
-  let controlled = Boolean(workers.controller);
-  workers.addEventListener('controllerchange', () => {
-    if (controlled) location.reload();
-    controlled = Boolean(workers.controller);
-  });
-  const registration = workers.register('./sw.js', { updateViaCache: 'none' }).catch(() => null);
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && navigator.onLine) registration.then(reg => reg?.update()).catch(() => {});
-  });
-}
+
 render();
 schedule();
 activeRefresh();
